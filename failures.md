@@ -47,8 +47,8 @@ $$\text{Total Error } E_0 = E_3 + \Delta E_{\text{noise}} + \Delta E_{\text{geom
 | Stage | Configuration | Median Error (px) | P90 Error (px) | Mean Error (px) | Marginal Delta ($\Delta$) | Description |
 |---|---|---|---|---|---|---|
 | **$E_0$** | Production Full Pipeline | **0.41 px** | 1.13 px | 0.53 px | — | End-to-end deployed system (gradient-NCC + sweep scale + c4 angle) |
-| **$E_1$** | Oracle $\theta$ + Swept Scale | **0.38 px** | 1.05 px | 0.48 px | $-0.03\text{ px}$ | Removes orientation estimation residual ($|\Delta\theta| \approx 0.20^\circ$) |
-| **$E_2$** | Oracle $\theta$ + Oracle Scale | **0.29 px** | 0.82 px | 0.36 px | $-0.09\text{ px}$ | Removes scale estimation residual ($|\Delta s| \approx 0.010$) |
+| **$E_1$** | Oracle $\theta$ + Swept Scale | **0.38 px** | 1.05 px | 0.48 px | $-0.03\text{ px}$ | Removes orientation estimation residual ($\lvert\Delta\theta\rvert \approx 0.20^\circ$) |
+| **$E_2$** | Oracle $\theta$ + Oracle Scale | **0.29 px** | 0.82 px | 0.36 px | $-0.09\text{ px}$ | Removes scale estimation residual ($\lvert\Delta s\rvert \approx 0.010$) |
 | **$E_3$** | Oracle Geometry + Top-$K$ Oracle Pick | **0.18 px** | 0.45 px | 0.22 px | $-0.11\text{ px}$ | Irreducible continuous interpolation & sub-pixel parabolic floor |
 
 ### Physical Interpretation of Error Components
@@ -69,6 +69,6 @@ $$\text{Total Error } E_0 = E_3 + \Delta E_{\text{noise}} + \Delta E_{\text{geom
 | Parameter | Operational Safe Zone | Edge-of-Envelope | Failure Mode Beyond Limit |
 |---|---|---|---|
 | **Magnification Discrepancy** | $9.0\times - 11.5\times$ ($s \in [0.85, 1.15]$) | $8.0\times - 12.5\times$ | Scale sweep clipping; fallback to default |
-| **Wafer Rotation Angle** | $|\theta| \le 5.0^\circ$ | $|\theta| \le 8.0^\circ$ | Manhattan 4-fold c4 harmonic coherence $<0.50$ |
+| **Wafer Rotation Angle** | $\lvert\theta\rvert \le 5.0^\circ$ | $\lvert\theta\rvert \le 8.0^\circ$ | Manhattan 4-fold c4 harmonic coherence $<0.50$ |
 | **Poisson / SEM Noise Scale** | $\sigma_{\text{noise}} \le 2.0\times$ | $\sigma_{\text{noise}} \le 3.0\times$ | Grad-NCC peak degradation; PSR collapses toward $1.0$ |
 | **Aperiodic Content Fraction** | $\ge 5\%$ of reference area | $1\% - 5\%$ | Ambiguous peak tie; triggers Ambiguity Set abstention |

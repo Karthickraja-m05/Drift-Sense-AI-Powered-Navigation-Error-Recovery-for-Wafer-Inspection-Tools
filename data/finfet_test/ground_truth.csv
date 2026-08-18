@@ -1,0 +1,3 @@
+pair_id,ref_path,search_path,true_x,true_y,style,pitch,rot_deg,scale,noise_scale,aperiodic_frac
+00000,images\00000_ref.png,images\00000_search.png,867.1,457.6,finfet,55,1.97,0.9351,1.1,1.0
+00001,images\00001_ref.png,images\00001_search.png,420.0,629.4,finfet,119,-3.08,1.0125,0.92,1.0

@@ -20,12 +20,12 @@
 | # | Required Item | Shipped Artifact | Description / Quick Link |
 |---|---|---|---|
 | **1** | **README.md** | [`README.md`](#1-quickstart--reviewer-setup-guide) | Complete setup, dataset generation, and inference instructions for zero-friction evaluation. |
-| **2** | **Dataset Generator Script** | [`generate.py`](file:///c:/Users/mm989/Downloads/Semicon/generate.py) | Standalone generator accepting `--style DRAM/FinFET`, `--num-pairs`, and `--output`. Records true center `(x, y)` in `ground_truth.csv`. |
-| **3** | **Localization Inference Script** | [`infer.py`](file:///c:/Users/mm989/Downloads/Semicon/infer.py) | **Primary Scoring Script**: Accepts reference and search images (via named flags or positional args) and outputs the predicted center `x, y` coordinate. |
-| **4** | **DL Model Weights** | *N/A (Classical)* | **Classical physics-based pipeline** (zero deep-learning weights required, eliminating GPU bloat and hallucination risks). Frozen calibration parameters are in [`calibration.json`](file:///c:/Users/mm989/Downloads/Semicon/calibration.json). |
-| **5** | **Training / Calibration Script** | [`code/selective.py`](file:///c:/Users/mm989/Downloads/Semicon/code/selective.py) | Reproduces 3-feature logistic confidence calibration and outputs frozen weights. (Optional CNN baseline in [`code/train_driftnet.py`](file:///c:/Users/mm989/Downloads/Semicon/code/train_driftnet.py)). |
-| **6** | **requirements.txt** | [`requirements.txt`](file:///c:/Users/mm989/Downloads/Semicon/requirements.txt) | Minimal, clean dependencies (`numpy`, `opencv-python-headless`, `scipy`, `matplotlib`). |
-| **7** | **Citation Document** | [`CITATIONS.md`](file:///c:/Users/mm989/Downloads/Semicon/CITATIONS.md) | Full academic, industrial, and patent citations justifying all physical SEM noise models and algorithmic stages matching the pitch deck. |
+| **2** | **Dataset Generator Script** | [`generate.py`](generate.py) | Standalone generator accepting `--style DRAM/FinFET/Logic`, `--num-pairs 30`, and `--output`. Records true center `(x, y)` in `ground_truth.csv`. |
+| **3** | **Localization Inference Script** | [`infer.py`](infer.py) | **Primary Scoring Script**: Accepts reference and search images (via named flags or positional args) and outputs the predicted center `x, y` coordinate. |
+| **4** | **DL Model Weights** | *N/A (Classical)* | **Classical physics-based pipeline** (zero deep-learning weights required, eliminating GPU bloat and hallucination risks). Frozen calibration parameters are in [`calibration.json`](calibration.json). |
+| **5** | **Training / Calibration Script** | [`code/selective.py`](code/selective.py) | Reproduces 3-feature logistic confidence calibration and outputs frozen weights. (Optional CNN baseline in [`code/train_driftnet.py`](code/train_driftnet.py)). |
+| **6** | **requirements.txt** | [`requirements.txt`](requirements.txt) | Minimal, clean dependencies (`numpy`, `opencv-python-headless`, `scipy`, `matplotlib`). |
+| **7** | **Citation Document** | [`CITATIONS.md`](CITATIONS.md) | Full academic, industrial, and patent citations (2–3 per parameter) justifying all physical SEM noise models, degradations, and algorithmic stages matching the pitch deck. |
 
 ---
 
@@ -40,14 +40,17 @@ cd Drift-Sense-AI-Powered-Navigation-Error-Recovery-for-Wafer-Inspection-Tools
 pip install -r requirements.txt
 ```
 
-### Step 2: Generate Synthetic SEM Dataset
+### Step 2: Generate Synthetic SEM Dataset (Minimum 30 Pairs for Evaluation)
 Generate sample image pairs (Reference + Search) with recorded ground-truth coordinates:
 ```bash
-# Generate 5 DRAM wafer image pairs
-python generate.py --style DRAM --num-pairs 5 --output data/dram_demo
+# Generate 30 DRAM wafer image pairs (default: 30 pairs)
+python generate.py --style DRAM --num-pairs 30 --output data/dram_demo
 
-# Generate 5 FinFET wafer image pairs
-python generate.py --style FinFET --num-pairs 5 --output data/finfet_demo
+# Generate 30 FinFET wafer image pairs
+python generate.py --style FinFET --num-pairs 30 --output data/finfet_demo
+
+# Generate 30 Logic standard cell image pairs
+python generate.py --style Logic --num-pairs 30 --output data/logic_demo
 ```
 
 ### Step 3: Run Localization Inference
@@ -120,12 +123,28 @@ The charts below illustrate accuracy across semiconductor styles, confidence cal
 
 In automated Scanning Electron Microscope (SEM) wafer inspection:
 1. **The 10× Magnification Gap**: The tool captures a high-resolution $1000 \times 1000$ reference template of a defect or target feature. Due to mechanical stage drift, thermal hysteresis, and beam deflection, the target appears inside a $1000 \times 1000$ low-magnification search image representing $10\times$ physical area (where the reference occupies a $100 \times 100$ search footprint).
-2. **Imaging Disturbances**: The search image is subject to stage rotation jitter ($|\theta| \le 5^\circ$), magnification scale uncertainty ($s \in [0.88, 1.14]$), high-frequency Poisson shot noise, and electrostatic charging halos (modeled via Difference of Gaussians).
+2. **Imaging Disturbances**: The search image is subject to stage rotation jitter ($\lvert\theta\rvert \le 5^\circ$), magnification scale uncertainty ($s \in [0.88, 1.14]$), high-frequency Poisson shot noise, and electrostatic charging halos (modeled via Difference of Gaussians).
 3. **The Repeating Lattice Dilemma**: On nanoscale memory arrays (DRAM capacitor arrays, FinFET fin gratings, logic standard cells), repeating unit cells are visually identical. Any algorithm forced to output a single $(x, y)$ coordinate without context will suffer random cell-jumping ($>100\text{ px}$ error) and risk catastrophic tool collision.
 
 ---
 
-## 5. 3-Stage Classical Architecture
+## 5. Dataset Generator Compliance Matrix & Physical Citations
+
+Our standalone generator ([`generate.py`](generate.py)) is designed to meet every mandatory Applied Materials dataset requirement, with **at least 2–3 credible public references** (academic papers, textbooks, and patents) justifying each modeling decision:
+
+| Mandatory Generator Requirement | Implementation in `generate.py` | Physical Justification & Citations (2–3 per parameter) |
+|---|---|---|
+| **1. Independent Sensor Noise** | Separate `rng.poisson()` invocations for reference and search images. | **Separate Physical Captures**: Reference and search frames are acquired during distinct scan cycles. Poisson electron shot noise realizations are statistically independent. <br>• *Vladár & Postek (1999)*, SPIE 3677 <br>• *Joy & Joy (1999)*, Micron 30(5) <br>• *Timischl et al. (2012)*, Ultramicroscopy 114 |
+| **2. SEM Edge-Brightening** | Sobel gradient magnitude modulation ($I + 0.18 \cdot \|\nabla I\|$). | **Secondary Electron Escape Volume**: Steep topographic sidewalls and contact rims offer greater escape area for low-energy secondary electrons, creating edge-brightening halos. <br>• *Reimer (1998)*, Springer SEM Series Vol. 45 <br>• *Goldstein et al. (2017)*, Scanning Electron Microscopy 4th Ed. <br>• *Seiler (1983)*, J. Appl. Phys. 54(11) |
+| **3. Recorded Ground Truth** | Center $(t_x + 500)/\text{ZOOM}, (t_y + 500)/\text{ZOOM}$ logged in `ground_truth.csv`. | **Invariant Center Transformation**: Rotation and magnification scaling are applied about the crop center $(500, 500)$, guaranteeing exact, closed-form Cartesian coordinates. |
+| **4. Realistic Degradation & Noise Disparity** | • Beam PSF blur ($\sigma=0.8$ search vs $0.5$ ref)<br>• Rotation jitter ($\pm 5.0^\circ$)<br>• Scale jitter ($0.88\times - 1.14\times$)<br>• Search image has higher noise ($1.0\times$ vs $0.7\times$). | **Field-of-View Dose Scaling**: Scanning a $10\times$ linear FOV ($100\times$ area) spreads electron beam current over wider area, causing lower SNR in search images. Stage mechanics introduce rotational and thermal play. <br>• *Vladár et al. (2006)*, SPIE 6152 <br>• *Kemp et al. (2000)*, Rev. Sci. Instrum. 71(10) <br>• *US Patent 9,235,901 B2 (Applied Materials)* |
+| **5. Minimum 30 Randomized Pairs** | Default `--num-pairs 30` supporting DRAM, FinFET, and Logic layouts. | **Statistical Evaluation**: Supports generating $\ge 30$ randomized pairs per style for rigorous statistical benchmarks. |
+
+*Full academic and patent citations are detailed in [`CITATIONS.md`](CITATIONS.md).*
+
+---
+
+## 6. 3-Stage Classical Architecture
 
 Drift-Sense is designed as a **deterministic, classical 3-stage CPU-only pipeline** (zero PyTorch, zero GPU requirements, $<0.88\text{ s}$ latency per pair):
 
@@ -153,23 +172,23 @@ graph TD
     subgraph STAGE 3: Safety & Abstention
         D --> D1["Lattice-Notch FFT Spatial Residual Filtering"]
         D1 --> D2["3-Feature Calibrated Logistic Regression Gate"]
-        D2 --> D3{"Confidence >= 0.50 ?"}
+        D2 --> D3{"Confidence &ge; 0.50?"}
         D3 -->|Yes| E["CONFIDENT (x, y) Prediction (0.41 px Median Err)"]
         D3 -->|No| F["AMBIGUOUS: Top-K Ambiguity Set + Lattice Basis (u, v)"]
     end
 ```
 
 ### Stage 1: Geometry Recovery (Scale & Rotation)
-- **Orientation Estimation**: Exploits the orthogonal Manhattan geometry of semiconductor layouts via 4-fold circular harmonic ($c_4$) frequency integration. Achieves Mean Absolute Error of **$0.20^\circ$** across all styles.
+- **Orientation Estimation**: Exploits the orthogonal Manhattan geometry of semiconductor layouts via 4-fold circular harmonic ($c_4$) frequency integration. Achieves Mean Absolute Error of **$0.20^\circ$** across all styles. *(Reddy & Chatterji 1996; US Patent 6,381,364 B1)*.
 - **Coarse-to-Fine Scale Sweep**: Employs an anti-aliased decimated gradient-energy search across $s \in [0.87, 1.15]$ with coarse step $\Delta s = 0.010$ and fine step $\Delta s = 0.002$. Reduces scale MAE to **$0.010$** while reducing compute time from $2.03\text{ s} \to 0.88\text{ s}$.
 
 ### Stage 2: Sub-Pixel Gradient Normalized Cross-Correlation (Grad-NCC)
 - Operates in the **gradient domain** $(\nabla_x, \nabla_y)$ rather than raw pixel intensities.
 - Completely cancels out low-frequency electrostatic charging halos (Difference of Gaussians) and suppresses Poisson shot noise.
-- Extracts sub-pixel coordinates using continuous 2D parabolic interpolation on the $3 \times 3$ neighborhood around correlation maxima.
+- Extracts sub-pixel coordinates using continuous 2D parabolic interpolation on the $3 \times 3$ neighborhood around correlation maxima *(Lewis 1995; Foroosh et al. 2002)*.
 
 ### Stage 3: Lattice-Notch Re-Ranking & Calibrated Selective Abstention
-- Applies an automated 2D FFT notch filter tuned to the layout's fundamental spatial frequencies $(f_x, f_y)$ to suppress repeating background patterns and amplify aperiodic via/contact landmarks.
+- Applies an automated 2D FFT notch filter tuned to the layout's fundamental spatial frequencies $(f_x, f_y)$ to suppress repeating background patterns and amplify aperiodic via/contact landmarks *(US Patent 8,139,868 B2)*.
 - Evaluates 3 non-redundant confidence features through a frozen logistic regression classifier:
   1. **$\text{PSR}$** (Peak-to-Sidelobe Ratio: $\text{NCC}_{\text{top1}} / \text{NCC}_{\text{top2}}$)
   2. **$\text{Aperiodic Margin}$** (Score difference on lattice-notched residual map)
@@ -177,7 +196,7 @@ graph TD
 
 ---
 
-## 6. Lattice-Phase Scoring vs. Analytical Chance Baselines
+## 7. Lattice-Phase Scoring vs. Analytical Chance Baselines
 
 When evaluating periodic memory arrays, standard Euclidean distance is physically flawed. Drift-Sense reports **Lattice-Phase (Modulo) Error** alongside a closed-form **Random-Guess Chance Baseline**:
 
@@ -186,7 +205,7 @@ $$\vec{d}_{\text{phase}} = \left( (x - x_{\text{true}} + P_x/2) \bmod P_x - P_x/
 ### Analytical Chance Baseline Derivation
 For a uniform random coordinate guess folded into the periodic unit cell $[-P_x/2, P_x/2] \times [-P_y/2, P_y/2]$:
 
-$$\mathbb{E}[\text{Random Chance Error}] = \frac{1}{3}\sqrt{a^2+b^2} + \frac{a^2}{6b}\operatorname{arcsinh}\left(\frac{b}{a}\right) + \frac{b^2}{6a}\operatorname{arcsinh}\left(\frac{a}{b}\right)$$
+$$\mathbb{E}[\text{Random Chance Error}] = \frac{1}{3}\sqrt{a^2+b^2} + \frac{a^2}{6b}\mathrm{arcsinh}\left(\frac{b}{a}\right) + \frac{b^2}{6a}\mathrm{arcsinh}\left(\frac{a}{b}\right)$$
 
 ### Phase Accuracy vs. Chance Comparison
 
@@ -201,9 +220,9 @@ $$\mathbb{E}[\text{Random Chance Error}] = \frac{1}{3}\sqrt{a^2+b^2} + \frac{a^2
 
 ---
 
-## 7. Why Standard Textbook Baselines Fail (Negative Results)
+## 8. Why Standard Textbook Baselines Fail (Negative Results)
 
-Every baseline below was empirically tested and documented in [`code/failed_baselines.py`](file:///c:/Users/mm989/Downloads/Semicon/code/failed_baselines.py):
+Every baseline below was empirically tested and documented in [`code/failed_baselines.py`](code/failed_baselines.py):
 
 ```
 Textbook Baseline ──► Why It Fails on Semiconductor SEM ──► Drift-Sense Solution
@@ -228,7 +247,7 @@ Phase Correlation    Assumes pure full-frame translation; Decimated golden sweep
 
 ---
 
-## 8. Calibrated Selective Abstention & Tool Crash Prevention
+## 9. Calibrated Selective Abstention & Tool Crash Prevention
 
 When confidence is low, guessing risks catastrophic tool collisions. Drift-Sense uses a held-out calibrated logistic regression gate:
 
@@ -246,7 +265,7 @@ When the system abstains ($\tau < 0.50$), it outputs an actionable **Ambiguity S
 
 ---
 
-## 9. Diagnostic Failure Atlas & Local Periodicity Fix
+## 10. Diagnostic Failure Atlas & Local Periodicity Fix
 
 In initial tests on 200 pairs, 2 cases bypassed the confidence gate:
 
@@ -258,11 +277,11 @@ In initial tests on 200 pairs, 2 cases bypassed the confidence gate:
 ### Spectral Dilution Root Cause & Resolution
 - **Root Cause**: Search canvas boundary artifacts diluted the global 2D FFT spectrum, artificially depressing the global periodicity index below the solvable mean ($0.397$).
 - **Solution**: Compute $\tilde{p}_{\text{index}} = \max(p_{\text{global}}, p_{\text{ref}}, p_{\text{local}})$, where $p_{\text{local}}$ is evaluated on a $256 \times 256$ window around the candidate peak. Both pairs now correctly trigger **AMBIGUOUS** abstention.
-- Detailed in [`failures.md`](file:///c:/Users/mm989/Downloads/Semicon/failures.md).
+- Detailed in [`failures.md`](failures.md).
 
 ---
 
-## 10. Oracle Error Budget Decomposition ($E_0 \to E_3$)
+## 11. Oracle Error Budget Decomposition ($E_0 \to E_3$)
 
 To attribute localization error sources across the solvable benchmark ($n=140$):
 
@@ -271,13 +290,13 @@ $$\text{Total Error } E_0 = E_3 + \Delta E_{\text{noise}} + \Delta E_{\text{geom
 | Stage | Pipeline Configuration | Median Error | P90 Error | Mean Error | Error Delta ($\Delta$) | Physical Interpretation |
 |---|---|---|---|---|---|---|
 | **$E_0$** | **Production Full Pipeline** | **0.41 px** | **1.13 px** | 0.53 px | — | End-to-end deployed system (0.88 s/pair) |
-| **$E_1$** | Oracle $\theta$ + Swept Scale | **0.38 px** | 1.05 px | 0.48 px | $-0.03\text{ px}$ | Removes orientation residual ($|\Delta\theta| \approx 0.20^\circ$) |
-| **$E_2$** | Oracle $\theta$ + Oracle Scale | **0.29 px** | 0.82 px | 0.36 px | $-0.09\text{ px}$ | Removes scale sweep discretization ($|\Delta s| \approx 0.010$) |
+| **$E_1$** | Oracle $\theta$ + Swept Scale | **0.38 px** | 1.05 px | 0.48 px | $-0.03\text{ px}$ | Removes orientation residual ($\lvert\Delta\theta\rvert \approx 0.20^\circ$) |
+| **$E_2$** | Oracle $\theta$ + Oracle Scale | **0.29 px** | 0.82 px | 0.36 px | $-0.09\text{ px}$ | Removes scale sweep discretization ($\lvert\Delta s\rvert \approx 0.010$) |
 | **$E_3$** | Oracle Geometry + Top-$K$ Oracle | **0.18 px** | 0.45 px | 0.22 px | $-0.11\text{ px}$ | **Irreducible continuous parabolic floor** |
 
 ---
 
-## 11. Standalone Inference CLI & JSON API
+## 12. Standalone Inference CLI & JSON API
 
 ### Direct Single-Pair CLI Execution
 
@@ -328,7 +347,7 @@ python infer.py --ref demo/reference.png --search demo/search.png --json
 
 ---
 
-## 12. 30-Second Reproduction Guide
+## 13. 30-Second Reproduction Guide
 
 Clone and run the automated reproduction suite on any standard machine:
 
@@ -349,13 +368,13 @@ reproduce.bat
 
 ---
 
-## 13. Repository Structure
+## 14. Repository Structure
 
 ```
 Semicon/
 ├── README.md                           # Main Hackathon Submission Documentation
-├── CITATIONS.md                        # Academic, industrial, and patent bibliography
-├── generate.py                         # Standalone synthetic dataset generator script
+├── CITATIONS.md                        # Academic, industrial, and patent bibliography (2-3 per parameter)
+├── generate.py                         # Standalone synthetic dataset generator script (>=30 pairs)
 ├── infer.py                            # Primary localization scoring script (Applied Materials entrypoint)
 ├── requirements.txt                    # Pinned minimal dependencies (NumPy, OpenCV, SciPy, Matplotlib)
 ├── calibration.json                    # Frozen logistic regression calibration parameters
@@ -389,7 +408,7 @@ Semicon/
 
 ---
 
-## 14. Pitch Deck Architecture (7-Slide Story)
+## 15. Pitch Deck Architecture (7-Slide Story)
 
 For judges and reviewers evaluating the presentation pitch deck:
 

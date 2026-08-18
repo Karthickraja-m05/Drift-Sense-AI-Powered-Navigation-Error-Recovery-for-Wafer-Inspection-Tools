@@ -1,0 +1,6 @@
+pair_id,ref_path,search_path,true_x,true_y,style,pitch,rot_deg,scale,noise_scale,aperiodic_frac
+00000,images\00000_ref.png,images\00000_search.png,867.1,457.6,dram,55,1.97,0.9351,1.1,1.0
+00001,images\00001_ref.png,images\00001_search.png,794.1,557.8,dram,119,4.84,1.0036,1.06,1.0
+00002,images\00002_ref.png,images\00002_search.png,365.6,524.0,dram,126,-0.87,0.9544,0.98,1.0
+00003,images\00003_ref.png,images\00003_search.png,279.6,231.7,dram,55,-1.82,0.9694,0.96,1.0
+00004,images\00004_ref.png,images\00004_search.png,163.4,171.7,dram,57,-3.58,1.0315,1.09,1.0
