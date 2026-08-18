@@ -1,0 +1,32 @@
+# Python & Environment
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.env
+venv/
+env/
+ENV/
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Heavy Compressed Archive Files (>100MB exceeds GitHub hard file limit)
+*.tgz
+*.tar.gz
+*.tar
+*.zip
+*.7z
+
+# Heavy Raw Synthetic Image Datasets & Debug Dumps (Exceeds GitHub 100MB limit)
+# Note: Full synthetic SEM datasets can be regenerated via `python code/generate_v2.py`
+**/images/
+**/gt_check/
+**/sample_overlays/
+**/_spd/
+_smoke/

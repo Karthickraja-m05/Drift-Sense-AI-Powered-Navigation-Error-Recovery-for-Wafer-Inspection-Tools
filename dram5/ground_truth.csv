@@ -1,0 +1,6 @@
+pair_id,ref_path,search_path,true_x,true_y,ref_box_px,aperiodic_frac,ideal_x,ideal_y,zoom_ratio,rotation_deg,scale_jitter,noise_scale,halo_nm,halo_gain,pure_periodic,dram_node,master_px,tx_master,ty_master
+0,images/00000_ref.png,images/00000_search.png,515.617,862.647,95.782,0.2543,514.993,864.465,10.7598,-1.9983,0.9703,1.0,5.08,0.267,0,dram_1x,10760,5041.2,8801.43
+1,images/00001_ref.png,images/00001_search.png,138.258,171.668,93.542,0.2264,141.735,174.564,10.7694,-3.6279,0.9927,1.0,4.13,0.411,0,dram_dense,10769,1026.4,1379.95
+2,images/00002_ref.png,images/00002_search.png,144.3,159.566,102.051,0.3907,145.042,161.234,9.6099,-4.0491,1.0197,1.0,2.76,0.274,0,dram_wide,9610,893.84,1049.45
+3,images/00003_ref.png,images/00003_search.png,185.955,483.712,101.012,0.2409,184.843,483.614,9.7272,0.471,1.0177,2.0,3.76,0.328,0,dram_loose,9727,1298.01,4204.22
+4,images/00004_ref.png,images/00004_search.png,180.22,863.855,108.571,0.3568,182.415,861.557,9.2429,4.8815,0.9965,1.5,5.38,0.368,0,dram_compact,9243,1186.04,7463.3
