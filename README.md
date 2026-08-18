@@ -1,6 +1,6 @@
 # Drift-Sense: AI-Powered Navigation-Error Recovery for SEM Wafer Inspection Tools
 
-[![Hackathon Track](https://img.shields.io/badge/Applied%20Materials-Problem%20Statement%202-blue.svg?style=flat-square)]()
+[![Hackathon Track](https://img.shields.io/badge/Applied%20Materials-Problem%20Statement%202%20(PS2)-blue.svg?style=flat-square)]()
 [![Python](https://img.shields.io/badge/Python-3.9%20%7C%203.10%20%7C%203.11-3776AB.svg?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Hardware](https://img.shields.io/badge/Compute-Single--Core%20CPU%20Only-success.svg?style=flat-square)]()
 [![Inference Speed](https://img.shields.io/badge/Latency-0.88s%20%2F%20pair-brightgreen.svg?style=flat-square)]()
@@ -15,24 +15,57 @@
 
 ---
 
-## Table of Contents
-1. [Executive Summary & Headline Benchmarks](#1-executive-summary--headline-benchmarks)
-2. [Benchmark Visualizations](#2-benchmark-visualizations)
-3. [Physical Problem Formulation & The Periodic Ambiguity Challenge](#3-physical-problem-formulation--the-periodic-ambiguity-challenge)
-4. [3-Stage Classical Architecture](#4-3-stage-classical-architecture)
-5. [Lattice-Phase Scoring vs. Analytical Chance Baselines](#5-lattice-phase-scoring-vs-analytical-chance-baselines)
-6. [Why Standard Textbook Baselines Fail (Negative Results)](#6-why-standard-textbook-baselines-fail-negative-results)
-7. [Calibrated Selective Abstention & Tool Crash Prevention](#7-calibrated-selective-abstention--tool-crash-prevention)
-8. [Diagnostic Failure Atlas & Local Periodicity Fix](#8-diagnostic-failure-atlas--local-periodicity-fix)
-9. [Oracle Error Budget Decomposition ($E_0 \to E_3$)](#9-oracle-error-budget-decomposition-e_0-to-e_3)
-10. [Standalone Inference CLI & JSON API](#10-standalone-inference-cli--json-api)
-11. [30-Second Reproduction Guide](#11-30-second-reproduction-guide)
-12. [Repository Structure](#12-repository-structure)
-13. [Pitch Deck Architecture (7-Slide Story)](#13-pitch-deck-architecture-7-slide-story)
+## 📋 Component 2 Submission Checklist (Applied Materials Requirements)
+
+| # | Required Item | Shipped Artifact | Description / Quick Link |
+|---|---|---|---|
+| **1** | **README.md** | [`README.md`](#1-quickstart--reviewer-setup-guide) | Complete setup, dataset generation, and inference instructions for zero-friction evaluation. |
+| **2** | **Dataset Generator Script** | [`generate.py`](file:///c:/Users/mm989/Downloads/Semicon/generate.py) | Standalone generator accepting `--style DRAM/FinFET`, `--num-pairs`, and `--output`. Records true center `(x, y)` in `ground_truth.csv`. |
+| **3** | **Localization Inference Script** | [`infer.py`](file:///c:/Users/mm989/Downloads/Semicon/infer.py) | **Primary Scoring Script**: Accepts reference and search images (via named flags or positional args) and outputs the predicted center `x, y` coordinate. |
+| **4** | **DL Model Weights** | *N/A (Classical)* | **Classical physics-based pipeline** (zero deep-learning weights required, eliminating GPU bloat and hallucination risks). Frozen calibration parameters are in [`calibration.json`](file:///c:/Users/mm989/Downloads/Semicon/calibration.json). |
+| **5** | **Training / Calibration Script** | [`code/selective.py`](file:///c:/Users/mm989/Downloads/Semicon/code/selective.py) | Reproduces 3-feature logistic confidence calibration and outputs frozen weights. (Optional CNN baseline in [`code/train_driftnet.py`](file:///c:/Users/mm989/Downloads/Semicon/code/train_driftnet.py)). |
+| **6** | **requirements.txt** | [`requirements.txt`](file:///c:/Users/mm989/Downloads/Semicon/requirements.txt) | Minimal, clean dependencies (`numpy`, `opencv-python-headless`, `scipy`, `matplotlib`). |
+| **7** | **Citation Document** | [`CITATIONS.md`](file:///c:/Users/mm989/Downloads/Semicon/CITATIONS.md) | Full academic, industrial, and patent citations justifying all physical SEM noise models and algorithmic stages matching the pitch deck. |
 
 ---
 
-## 1. Executive Summary & Headline Benchmarks
+## 1. Quickstart & Reviewer Setup Guide
+
+Follow these 3 simple steps to clone the repository, generate synthetic SEM image pairs, and run the localization inference script without manual configuration.
+
+### Step 1: Clone & Install Dependencies
+```bash
+git clone https://github.com/Karthickraja-m05/Drift-Sense-AI-Powered-Navigation-Error-Recovery-for-Wafer-Inspection-Tools.git
+cd Drift-Sense-AI-Powered-Navigation-Error-Recovery-for-Wafer-Inspection-Tools
+pip install -r requirements.txt
+```
+
+### Step 2: Generate Synthetic SEM Dataset
+Generate sample image pairs (Reference + Search) with recorded ground-truth coordinates:
+```bash
+# Generate 5 DRAM wafer image pairs
+python generate.py --style DRAM --num-pairs 5 --output data/dram_demo
+
+# Generate 5 FinFET wafer image pairs
+python generate.py --style FinFET --num-pairs 5 --output data/finfet_demo
+```
+
+### Step 3: Run Localization Inference
+Run the standalone scoring script on any image pair:
+```bash
+# Direct execution (outputs exact predicted coordinates: x, y)
+python infer.py --ref data/dram_demo/images/00000_ref.png --search data/dram_demo/images/00000_search.png
+
+# Positional syntax (also supported for automated scoring harnesses)
+python infer.py data/dram_demo/images/00000_ref.png data/dram_demo/images/00000_search.png
+
+# Full diagnostic output with Ambiguity Set (optional flag)
+python infer.py --ref data/dram_demo/images/00000_ref.png --search data/dram_demo/images/00000_search.png --json
+```
+
+---
+
+## 2. Executive Summary & Headline Benchmarks
 
 Drift-Sense addresses SEM wafer navigation error recovery by combining **Fourier circular harmonics**, **golden-section scale search**, **gradient-domain normalized cross-correlation (Grad-NCC)**, and **calibrated selective abstention**.
 
@@ -54,7 +87,7 @@ Drift-Sense addresses SEM wafer navigation error recovery by combining **Fourier
 
 ---
 
-## 2. Benchmark Visualizations
+## 3. Benchmark Visualizations
 
 The charts below illustrate accuracy across semiconductor styles, confidence calibration curve, and noise tolerance ladders.
 
@@ -64,7 +97,7 @@ The charts below illustrate accuracy across semiconductor styles, confidence cal
 
 ---
 
-## 3. Physical Problem Formulation & The Periodic Ambiguity Challenge
+## 4. Physical Problem Formulation & The Periodic Ambiguity Challenge
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -92,7 +125,7 @@ In automated Scanning Electron Microscope (SEM) wafer inspection:
 
 ---
 
-## 4. 3-Stage Classical Architecture
+## 5. 3-Stage Classical Architecture
 
 Drift-Sense is designed as a **deterministic, classical 3-stage CPU-only pipeline** (zero PyTorch, zero GPU requirements, $<0.88\text{ s}$ latency per pair):
 
@@ -144,7 +177,7 @@ graph TD
 
 ---
 
-## 5. Lattice-Phase Scoring vs. Analytical Chance Baselines
+## 6. Lattice-Phase Scoring vs. Analytical Chance Baselines
 
 When evaluating periodic memory arrays, standard Euclidean distance is physically flawed. Drift-Sense reports **Lattice-Phase (Modulo) Error** alongside a closed-form **Random-Guess Chance Baseline**:
 
@@ -168,7 +201,7 @@ $$\mathbb{E}[\text{Random Chance Error}] = \frac{1}{3}\sqrt{a^2+b^2} + \frac{a^2
 
 ---
 
-## 6. Why Standard Textbook Baselines Fail (Negative Results)
+## 7. Why Standard Textbook Baselines Fail (Negative Results)
 
 Every baseline below was empirically tested and documented in [`code/failed_baselines.py`](file:///c:/Users/mm989/Downloads/Semicon/code/failed_baselines.py):
 
@@ -195,7 +228,7 @@ Phase Correlation    Assumes pure full-frame translation; Decimated golden sweep
 
 ---
 
-## 7. Calibrated Selective Abstention & Tool Crash Prevention
+## 8. Calibrated Selective Abstention & Tool Crash Prevention
 
 When confidence is low, guessing risks catastrophic tool collisions. Drift-Sense uses a held-out calibrated logistic regression gate:
 
@@ -213,7 +246,7 @@ When the system abstains ($\tau < 0.50$), it outputs an actionable **Ambiguity S
 
 ---
 
-## 8. Diagnostic Failure Atlas & Local Periodicity Fix
+## 9. Diagnostic Failure Atlas & Local Periodicity Fix
 
 In initial tests on 200 pairs, 2 cases bypassed the confidence gate:
 
@@ -229,7 +262,7 @@ In initial tests on 200 pairs, 2 cases bypassed the confidence gate:
 
 ---
 
-## 9. Oracle Error Budget Decomposition ($E_0 \to E_3$)
+## 10. Oracle Error Budget Decomposition ($E_0 \to E_3$)
 
 To attribute localization error sources across the solvable benchmark ($n=140$):
 
@@ -244,13 +277,16 @@ $$\text{Total Error } E_0 = E_3 + \Delta E_{\text{noise}} + \Delta E_{\text{geom
 
 ---
 
-## 10. Standalone Inference CLI & JSON API
+## 11. Standalone Inference CLI & JSON API
 
 ### Direct Single-Pair CLI Execution
 
 ```bash
 # Standard coordinate prediction (outputs: x, y)
 python infer.py --ref demo/reference.png --search demo/search.png
+
+# Positional execution format
+python infer.py demo/reference.png demo/search.png
 
 # Full structured JSON diagnostic output
 python infer.py --ref demo/reference.png --search demo/search.png --json
@@ -292,7 +328,7 @@ python infer.py --ref demo/reference.png --search demo/search.png --json
 
 ---
 
-## 11. 30-Second Reproduction Guide
+## 12. 30-Second Reproduction Guide
 
 Clone and run the automated reproduction suite on any standard machine:
 
@@ -313,17 +349,19 @@ reproduce.bat
 
 ---
 
-## 12. Repository Structure
+## 13. Repository Structure
 
 ```
 Semicon/
 ├── README.md                           # Main Hackathon Submission Documentation
+├── CITATIONS.md                        # Academic, industrial, and patent bibliography
+├── generate.py                         # Standalone synthetic dataset generator script
+├── infer.py                            # Primary localization scoring script (Applied Materials entrypoint)
+├── requirements.txt                    # Pinned minimal dependencies (NumPy, OpenCV, SciPy, Matplotlib)
+├── calibration.json                    # Frozen logistic regression calibration parameters
 ├── COMPREHENSIVE_EVALUATION_REPORT.md  # Multi-dataset 429-pair benchmark breakdown
 ├── failures.md                         # Detailed failure atlas & edge-case diagnostics
-├── requirements.txt                    # Pinned minimal dependencies (NumPy, OpenCV, etc.)
-├── infer.py                            # Standalone single-pair inference entrypoint
 ├── evaluate_all.py                     # Full benchmark evaluation runner
-├── calibration.json                    # Frozen logistic regression calibration parameters
 ├── reproduce.sh                        # One-command repro script (Linux / macOS)
 ├── reproduce.bat                       # One-command repro script (Windows CMD)
 ├── reproduce.ps1                       # One-command repro script (Windows PowerShell)
@@ -351,7 +389,7 @@ Semicon/
 
 ---
 
-## 13. Pitch Deck Architecture (7-Slide Story)
+## 14. Pitch Deck Architecture (7-Slide Story)
 
 For judges and reviewers evaluating the presentation pitch deck:
 

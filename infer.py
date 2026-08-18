@@ -2,15 +2,19 @@
 infer.py -- Standalone Localization Inference Script for PS2 Drift-Sense.
 Applied Materials Hackathon Phase 2 Scoring Entrypoint.
 
-Features:
-  - Classical 3-stage coarse-to-fine localization (<1.0 s on CPU)
-  - Calibrated confidence scoring with selective abstention
-  - Top-K Ambiguity Set generation on periodic / ambiguous layouts
+CRITICAL INFERENCE ENTRYPOINT:
+  Accepts a reference image path and search image path.
+  Outputs the predicted center (x, y) coordinates of the reference within the search image.
 
 Usage:
+    # Direct named flags:
     python infer.py --ref <path_to_ref_png> --search <path_to_search_png>
-    python infer.py --ref ref.png --search search.png --json
-    python infer.py --ref ref.png --search search.png --ambiguity-set
+
+    # Direct positional arguments (for automated test harnesses):
+    python infer.py <path_to_ref_png> <path_to_search_png>
+
+    # Full diagnostic output with Ambiguity Set:
+    python infer.py --ref <path_to_ref_png> --search <path_to_search_png> --json
 """
 import argparse
 import json
@@ -19,7 +23,11 @@ import sys
 import cv2
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "code"))
+# Ensure code/ is in Python path
+CODE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "code")
+if CODE_DIR not in sys.path:
+    sys.path.insert(0, CODE_DIR)
+
 try:
     from code import localizer as L
     from code import selective as S
@@ -29,7 +37,7 @@ except (ImportError, ModuleNotFoundError):
 
 
 def load_calibration_params():
-    """Load calibration weights from calibration.json if present, else use default frozen weights."""
+    """Load calibration weights from calibration.json if present, else use frozen defaults."""
     calib_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "calibration.json")
     if os.path.exists(calib_path):
         try:
@@ -59,7 +67,7 @@ def run_inference(ref_path, search_path, pitch=None, style="dram", ambiguity_k=5
     if search is None:
         raise ValueError(f"Could not decode search image: {search_path}")
 
-    # Execute Drift-Sense pipeline with Ambiguity Set computation
+    # Execute Drift-Sense 3-Stage pipeline
     (pred_x, pred_y), info = L.localize(
         ref, search,
         geometry="sweep",
@@ -107,20 +115,39 @@ def run_inference(ref_path, search_path, pitch=None, style="dram", ambiguity_k=5
 
 
 def main():
-    parser = argparse.ArgumentParser(description="PS2 Drift-Sense Localization Inference")
-    parser.add_argument("--ref", required=True, help="Path to high-magnification reference image (PNG)")
-    parser.add_argument("--search", required=True, help="Path to low-magnification search image (PNG)")
+    parser = argparse.ArgumentParser(
+        description="PS2 Drift-Sense SEM Wafer Localization Inference Entrypoint",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""Examples:
+  python infer.py --ref demo/reference.png --search demo/search.png
+  python infer.py demo/reference.png demo/search.png
+  python infer.py --ref demo/reference.png --search demo/search.png --json
+"""
+    )
+    # Support both named flags and positional arguments
+    parser.add_argument("--ref", "--reference", "-r", dest="ref", default=None, help="Path to reference image (PNG)")
+    parser.add_argument("--search", "-s", dest="search", default=None, help="Path to search image (PNG)")
+    parser.add_argument("pos_ref", nargs="?", default=None, help="Positional: path to reference image")
+    parser.add_argument("pos_search", nargs="?", default=None, help="Positional: path to search image")
+
     parser.add_argument("--pitch", type=float, default=None, help="Master lattice pitch in px (optional)")
-    parser.add_argument("--style", default="dram", choices=["dram", "finfet", "logic"], help="Semiconductor layout style")
+    parser.add_argument("--style", default="dram", choices=["dram", "finfet", "logic", "DRAM", "FinFET", "LOGIC"], help="Semiconductor layout style")
     parser.add_argument("--ambiguity-set", action="store_true", help="Return top-K ambiguity set on periodic layouts")
     parser.add_argument("--topk", type=int, default=5, help="Number of candidate hypotheses in ambiguity set (default 5)")
-    parser.add_argument("--json", action="store_true", help="Output full diagnostic JSON")
+    parser.add_argument("--json", action="store_true", help="Output full diagnostic JSON instead of 'x, y'")
+    
     args = parser.parse_args()
 
+    ref_path = args.ref or args.pos_ref
+    search_path = args.search or args.pos_search
+
+    if not ref_path or not search_path:
+        parser.error("Both reference image and search image paths are required.\nUsage: python infer.py --ref <path> --search <path>  OR  python infer.py <ref_path> <search_path>")
+
     result = run_inference(
-        args.ref, args.search,
+        ref_path, search_path,
         pitch=args.pitch,
-        style=args.style,
+        style=args.style.lower(),
         ambiguity_k=args.topk,
         return_ambiguity_set=args.ambiguity_set or args.json
     )
@@ -134,4 +161,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

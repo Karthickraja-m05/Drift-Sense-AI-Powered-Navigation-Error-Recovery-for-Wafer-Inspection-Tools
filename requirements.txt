@@ -1,11 +1,8 @@
 # PS2 Drift-Sense: Python Dependencies
-# Classical, CPU-only core pipeline
+# Classical, CPU-only core pipeline (Zero GPU/Torch requirements)
 
-# Core requirements (Required for inference, evaluation, demos, and calibration)
+# Core requirements (Required for inference, dataset generation, demos, and evaluation)
 numpy>=1.22.0
 opencv-python-headless>=4.7.0
-
-# Optional baseline dependencies (Only needed for the cited CNN negative baseline in code/driftnet.py)
-# torch>=2.0.0
-# torchvision>=0.15.0
-
+scipy>=1.10.0
+matplotlib>=3.7.0
