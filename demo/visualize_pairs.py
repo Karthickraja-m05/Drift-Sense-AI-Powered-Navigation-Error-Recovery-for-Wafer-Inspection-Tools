@@ -1,6 +1,7 @@
 """
-visualize_pairs.py -- Runs Drift-Sense localization on 3 sample image pairs,
-computes ground-truth accuracy, and generates visual side-by-side comparison images.
+visualize_pairs.py -- Runs Drift-Sense localization on 4 sample image pairs
+(covering DRAM, FinFET, Heavy Noise, and Angular Rotation), computes ground-truth
+accuracy, and generates publication-quality side-by-side visual comparison images.
 
 Visualizes:
   1. High-Resolution Reference Template (1000x1000 px)
@@ -48,7 +49,6 @@ def evaluate_and_plot_pair(pair_idx, title, ref_path, search_path, gt_x, gt_y, p
     # Compute error
     err = float(np.hypot(pred_x - gt_x, pred_y - gt_y))
     is_accurate_5px = err <= 5.0
-    is_accurate_10px = err <= 10.0
     
     print(f"\n================================================================================")
     print(f"Test Pair {pair_idx}: {title}")
@@ -128,8 +128,8 @@ def evaluate_and_plot_pair(pair_idx, title, ref_path, search_path, gt_x, gt_y, p
 
 def main():
     print("=" * 80)
-    print("      PS2 DRIFT-SENSE: 3-PAIR LOCALIZATION ACCURACY & VISUALIZATION")
-    print("      Applied Materials Hackathon -- Verification Test")
+    print("      PS2 DRIFT-SENSE: 4-PAIR LOCALIZATION ACCURACY & VISUALIZATION")
+    print("      Applied Materials Hackathon -- Multi-Style Benchmark Test")
     print("=" * 80)
     
     test_cases = [
@@ -145,11 +145,17 @@ def main():
          os.path.join(BASE_DIR, "v2", "hard_noise", "images", "00001_search.png"),
          137.43, 141.54, 92.62, "dram"),
 
-        # Pair 3: DRAM Array Registration with Rotation Jitter (+3.1 deg)
+        # Pair 3: DRAM Layout with Angular Rotation Jitter (+3.1 deg)
         (3, "DRAM Layout with Angular Rotation Jitter (+3.1 deg)",
          os.path.join(BASE_DIR, "v2", "val", "images", "00006_ref.png"),
          os.path.join(BASE_DIR, "v2", "val", "images", "00006_search.png"),
          851.94, 815.86, 98.87, "dram"),
+
+        # Pair 4: FinFET Multi-Gate Dense Fin Grating Layout
+        (4, "FinFET Multi-Gate Fin Grating Layout (Dense Vertical Fins)",
+         os.path.join(BASE_DIR, "test", "images", "00004_ref.png"),
+         os.path.join(BASE_DIR, "test", "images", "00004_search.png"),
+         881.10, 703.50, 65.0, "finfet"),
     ]
 
     results = []
@@ -160,7 +166,7 @@ def main():
 
     # Print Summary Table
     print("\n" + "=" * 80)
-    print("OVERALL 3-PAIR ACCURACY SUMMARY TABLE")
+    print("OVERALL 4-PAIR ACCURACY SUMMARY TABLE")
     print("=" * 80)
     print(f"{'Pair':<6} {'Layout Description':<32} {'GT (x, y)':<18} {'Pred (x, y)':<18} {'Error':<10} {'Acc@5px':<10} {'Conf':<8} {'Time'}")
     print("-" * 115)
